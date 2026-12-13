@@ -5,8 +5,11 @@ import axios from 'axios';
 import Sidebar from '../components/Sidebar';
 import Navbar from '../components/Navbar';
 import LiveNumber from '../components/LiveNumber';
-import ApiFlowDemo from '../components/ApiFlowDemo';
-import CrystalGlobe from '../components/CrystalGlobe';
+import dynamic from 'next/dynamic';
+import Reveal from '../components/Reveal';
+// Heavy components පස්සේ load වෙනවා (page එක ඉක්මනට open වෙන්න)
+const ApiFlowDemo = dynamic(() => import('../components/ApiFlowDemo'), { ssr: false, loading: () => <div className="skeleton h-[420px]" /> });
+const CrystalGlobe = dynamic(() => import('../components/CrystalGlobe'), { ssr: false });
 import { useAuth } from '../context/AuthContext';
 import { ALL_ENDPOINTS, CATEGORIES } from '../lib/endpoints';
 import { Box, Activity, ShieldCheck, Zap, ArrowRight, Gift, Bot, Gauge, Lock, Languages, Radio, ChevronDown, UserPlus, KeyRound, Rocket, Copy, Check, Sparkles } from 'lucide-react';
@@ -100,7 +103,7 @@ export default function Home() {
         <main className="p-4 md:p-10 max-w-5xl mx-auto">
 
           {/* ── Hero ── */}
-          <section className="pt-10 md:pt-16 mb-12 text-center md:text-left">
+          <Reveal as="section" className="pt-10 md:pt-16 mb-12 text-center md:text-left">
             <div className="flex flex-wrap gap-2 justify-center md:justify-start mb-6">
               <span className="flex items-center gap-1.5 text-xs font-bold text-green-300 bg-green-500/10 border border-green-500/30 rounded-full px-3 py-1.5"><span className="w-1.5 h-1.5 rounded-full bg-green-400 animate-pulse" /> All systems online</span>
               <span className="text-xs font-bold text-gray-300 bg-white/5 border border-white/10 rounded-full px-3 py-1.5">🇱🇰 Made in Sri Lanka</span>
@@ -114,24 +117,24 @@ export default function Home() {
               Sinhala movies, anime, AI, downloaders, textbooks and more. One fast, secure API for your WhatsApp bots, websites and apps.
             </p>
             <div className="flex flex-wrap gap-3 justify-center md:justify-start">
-              <Link href={user ? '/dashboard' : '/login'} className="bg-gradient-to-r from-red-700 to-red-500 hover:from-red-600 hover:to-red-400 text-white font-bold py-4 px-7 rounded-xl flex items-center gap-2 btn-press shadow-[0_10px_40px_rgba(220,38,38,0.35)]">
+              <Link href={user ? '/dashboard' : '/login'} className="bg-gradient-to-r from-red-700 to-red-500 hover:from-red-600 hover:to-red-400 text-white font-bold py-4 px-7 rounded-xl flex items-center gap-2 btn-press btn-glow shadow-[0_10px_40px_rgba(220,38,38,0.35)]">
                 {user ? 'Open Dashboard' : 'Get your free key'} <ArrowRight size={18} />
               </Link>
               <Link href="/docs" className="glass-panel text-white font-bold py-4 px-7 rounded-xl flex items-center gap-2 btn-press">
                 <span className="font-mono text-red-500">{'>_'}</span> Browse APIs
               </Link>
             </div>
-          </section>
+          </Reveal>
 
           {/* ── Live stats ── */}
-          <section className="grid grid-cols-2 md:grid-cols-4 gap-3 md:gap-4 mb-16">
+          <Reveal as="section" className="grid grid-cols-2 md:grid-cols-4 gap-3 md:gap-4 mb-16">
             {[
               { icon: Box, val: ALL_ENDPOINTS.length, label: 'API Endpoints', sub: `${CATEGORIES.length} categories`, href: '/docs' },
               { icon: Activity, val: <LiveNumber value={stats?.requests} />, label: 'Total Calls', sub: 'Updates live', live: true },
               { icon: ShieldCheck, val: '99.9%', label: 'Uptime', sub: 'View system status', href: '/status' },
               { icon: Zap, val: user ? user.requestsRemaining?.toLocaleString() : '1,000', label: user ? 'Your Requests' : 'Free Daily', sub: user ? 'Remaining balance' : 'Claim every day', href: user ? '/free' : '/login' },
             ].map((stat, i) => (
-              <Link key={i} href={stat.href || '#'} onClick={(e) => !stat.href && e.preventDefault()} className="glass-panel p-5 rounded-2xl relative block hover:border-red-500/40 transition-colors backdrop-blur-xl">
+              <Link key={i} href={stat.href || '#'} onClick={(e) => !stat.href && e.preventDefault()} className="spot glass-panel p-5 rounded-2xl relative block backdrop-blur-xl">
                 {stat.live && <span className="absolute top-5 right-5 flex items-center gap-1.5 text-[10px] font-bold text-green-400"><span className="w-1.5 h-1.5 rounded-full bg-green-500 animate-pulse" /> LIVE</span>}
                 <stat.icon className="text-red-500 mb-4" size={24} />
                 <h3 className="text-2xl font-bold mb-1">{stat.val}</h3>
@@ -139,17 +142,18 @@ export default function Home() {
                 <p className="text-gray-600 text-xs mt-1">{stat.sub}</p>
               </Link>
             ))}
-          </section>
+          </Reveal>
 
           {/* ── Categories ── */}
-          <section className="mb-16">
+          <Reveal as="section" className="mb-16">
             <h2 className="text-2xl md:text-3xl font-black mb-2">Everything in one place</h2>
             <p className="text-gray-400 text-sm mb-6">Tap a category to see its endpoints.</p>
             <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
-              {CATEGORIES.map((c) => {
+              {CATEGORIES.map((c, ci) => {
                 const count = c.groups.reduce((n, g) => n + g.endpoints.length, 0);
                 return (
-                  <Link key={c.id} href={`/docs?cat=${c.id}`} className="group glass-panel rounded-2xl p-4 border border-white/5 hover:border-red-500/40 hover:-translate-y-1 transition-all backdrop-blur-xl">
+                  <Reveal key={c.id} delay={ci * 60}>
+                  <Link href={`/docs?cat=${c.id}`} className="spot group glass-panel rounded-2xl p-4 border border-white/5 backdrop-blur-xl block h-full">
                     <div className="flex items-start justify-between">
                       <span className="text-3xl">{c.emoji}</span>
                       <span className="text-[10px] font-bold text-red-300 bg-red-500/10 rounded-full px-2 py-0.5">{count}</span>
@@ -157,38 +161,39 @@ export default function Home() {
                     <p className="font-bold mt-3 group-hover:text-red-400 transition-colors">{c.name}</p>
                     <p className="text-[11px] text-gray-500 mt-1 line-clamp-2">{c.groups.map((g) => g.name).join(' · ')}</p>
                   </Link>
+                  </Reveal>
                 );
               })}
             </div>
-          </section>
+          </Reveal>
 
           {/* ── How it works video ── */}
-          <section className="mb-16">
+          <Reveal as="section" className="mb-16">
             <h2 className="text-2xl md:text-3xl font-black mb-2">See it in action</h2>
             <p className="text-gray-400 text-sm mb-6">From one line of code to a working WhatsApp bot in seconds.</p>
             <ApiFlowDemo />
-          </section>
+          </Reveal>
 
           {/* ── Features ── */}
-          <section className="mb-16">
+          <Reveal as="section" className="mb-16">
             <h2 className="text-2xl md:text-3xl font-black mb-6">Why developers choose SHAGGY API</h2>
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
-              {FEATURES.map((f) => (
-                <div key={f.title} className="glass-panel rounded-2xl p-5 border border-white/5 backdrop-blur-xl">
+              {FEATURES.map((f, fi) => (
+                <Reveal key={f.title} delay={fi * 70} className="spot glass-panel rounded-2xl p-5 border border-white/5 backdrop-blur-xl">
                   <div className="w-10 h-10 rounded-xl bg-red-500/10 border border-red-500/20 flex items-center justify-center mb-3"><f.icon size={19} className="text-red-400" /></div>
                   <p className="font-bold mb-1">{f.title}</p>
                   <p className="text-sm text-gray-400 leading-relaxed">{f.text}</p>
-                </div>
+                </Reveal>
               ))}
             </div>
-          </section>
+          </Reveal>
 
           {/* ── 3 steps ── */}
-          <section className="mb-16">
+          <Reveal as="section" className="mb-16">
             <h2 className="text-2xl md:text-3xl font-black mb-6">Start in 3 steps</h2>
             <div className="grid grid-cols-1 md:grid-cols-3 gap-3 relative">
               {STEPS.map((s, i) => (
-                <div key={s.title} className="glass-panel rounded-2xl p-5 border border-white/5 relative overflow-hidden backdrop-blur-xl">
+                <Reveal key={s.title} delay={i * 120} className="spot glass-panel rounded-2xl p-5 border border-white/5 relative overflow-hidden backdrop-blur-xl">
                   <span className="absolute -right-2 -top-6 text-8xl font-black text-white/[0.03]">{i + 1}</span>
                   <div className="flex items-center gap-3 mb-2">
                     <span className="w-8 h-8 rounded-full bg-gradient-to-br from-red-600 to-red-800 flex items-center justify-center text-sm font-black">{i + 1}</span>
@@ -196,13 +201,13 @@ export default function Home() {
                   </div>
                   <p className="font-bold mb-1">{s.title}</p>
                   <p className="text-sm text-gray-400">{s.text}</p>
-                </div>
+                </Reveal>
               ))}
             </div>
-          </section>
+          </Reveal>
 
           {/* ── Code examples ── */}
-          <section className="mb-16">
+          <Reveal as="section" className="mb-16">
             <h2 className="text-2xl md:text-3xl font-black mb-6">Copy, paste, done</h2>
             <div className="rounded-2xl border border-white/10 bg-black/70 overflow-hidden backdrop-blur-xl">
               <div className="flex items-center gap-1 p-2 border-b border-white/5 overflow-x-auto">
@@ -215,10 +220,10 @@ export default function Home() {
               </div>
               <pre className="p-4 md:p-5 text-[12px] md:text-[13px] leading-relaxed font-mono text-gray-200 overflow-x-auto"><code>{CODE[tab]}</code></pre>
             </div>
-          </section>
+          </Reveal>
 
           {/* ── FAQ ── */}
-          <section className="mb-16">
+          <Reveal as="section" className="mb-16">
             <h2 className="text-2xl md:text-3xl font-black mb-6">Questions</h2>
             <div className="space-y-2">
               {FAQ.map(([qn, ans], i) => (
@@ -233,10 +238,10 @@ export default function Home() {
                 </div>
               ))}
             </div>
-          </section>
+          </Reveal>
 
           {/* ── CTA ── */}
-          <section className="mb-10 relative rounded-3xl overflow-hidden border border-red-500/20 p-8 md:p-12 text-center bg-gradient-to-br from-red-950/60 via-[#0d0d10] to-black">
+          <Reveal as="section" className="mb-10 relative rounded-3xl overflow-hidden border border-red-500/20 p-8 md:p-12 text-center bg-gradient-to-br from-red-950/60 via-[#0d0d10] to-black">
             <div className="absolute -top-20 left-1/2 -translate-x-1/2 w-80 h-80 rounded-full bg-red-600/20 blur-3xl" />
             <Sparkles className="mx-auto text-red-400 mb-4 relative" size={30} />
             <h2 className="text-3xl md:text-4xl font-black mb-3 relative">Build something today</h2>
@@ -244,7 +249,7 @@ export default function Home() {
             <Link href={user ? '/free' : '/login'} className="relative inline-flex bg-white text-black font-bold py-4 px-8 rounded-xl items-center gap-2 btn-press">
               {user ? 'Claim free requests' : 'Create free account'} <ArrowRight size={18} />
             </Link>
-          </section>
+          </Reveal>
 
           <footer className="py-8 text-center text-xs text-gray-600 border-t border-white/5">
             <div className="flex flex-wrap justify-center gap-4 mb-3">
