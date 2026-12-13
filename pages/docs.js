@@ -7,7 +7,9 @@ import { useAuth } from '../context/AuthContext';
 import { useToast } from '../components/Toast';
 
 import { CATEGORIES } from '../lib/endpoints';
-import CrystalGlobe from '../components/CrystalGlobe';
+import dynamic from 'next/dynamic';
+import Reveal from '../components/Reveal';
+const CrystalGlobe = dynamic(() => import('../components/CrystalGlobe'), { ssr: false });
 
 export default function Docs() {
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
@@ -132,7 +134,7 @@ export default function Docs() {
 
           <div className="space-y-12">
             {visibleCats.map((cat) => (
-              <section key={cat.id}>
+              <Reveal as="section" key={cat.id}>
                 <div className="flex items-center gap-3 mb-5">
                   <span className="text-2xl">{cat.emoji}</span>
                   <h2 className="text-xl font-bold">{cat.name}</h2>
@@ -143,8 +145,8 @@ export default function Docs() {
                     <div key={group.name}>
                       <p className="text-xs font-bold text-red-400 uppercase tracking-widest mb-3">{group.name}</p>
                       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-                        {group.endpoints.map((api) => (
-                          <div key={api.path} className="glass-panel p-5 rounded-2xl flex flex-col hover:border-red-500/50 transition-colors group">
+                        {group.endpoints.map((api, ai) => (
+                          <Reveal key={api.path} delay={Math.min(ai, 6) * 50} className="spot glass-panel p-5 rounded-2xl flex flex-col group">
                             <div className="flex justify-between items-center mb-3">
                               <span className="bg-red-500/10 text-red-400 text-[10px] font-bold px-2 py-1 rounded border border-red-500/20">GET</span>
                               <span className="text-[10px] text-gray-500">{api.params.map((p) => p.name).join(' · ')}</span>
@@ -158,13 +160,13 @@ export default function Docs() {
                                 <Play size={14} /> Try Live
                               </button>
                             )}
-                          </div>
+                          </Reveal>
                         ))}
                       </div>
                     </div>
                   ))}
                 </div>
-              </section>
+              </Reveal>
             ))}
           </div>
         </main>
