@@ -7,7 +7,8 @@ import { useRouter } from 'next/router';
 import axios from 'axios';
 import { ShieldAlert, Search, MessageSquare, Plus, LogOut, Loader2, CheckCircle, Users, Wifi, Activity, Globe, RefreshCw, MapPin, Smartphone, ExternalLink, MoreVertical, Ban, Trash2, KeyRound, Coins, Radio, BarChart3, ShieldCheck, UserX, Megaphone, Wrench, Save, Power, Sparkles, Image as ImageIcon } from 'lucide-react';
 import LiveNumber from '../components/LiveNumber';
-import RequestTracer from '../components/RequestTracer';
+import dynamic from 'next/dynamic';
+const RequestTracer = dynamic(() => import('../components/RequestTracer'), { ssr: false, loading: () => <div className="skeleton h-64" /> });
 
 const HEALTH_EVERY = 30; // seconds
 const MONITOR_EVERY = 15000;
