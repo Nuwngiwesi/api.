@@ -16,10 +16,14 @@ async function ping(ep) {
   if (!route) return { ...base, status: 'down', code: 0, ms: 0, message: 'Route not configured' };
   if (route.comingSoon) return { ...base, status: 'up', code: 0, ms: 0, message: 'Coming soon' };
 
-  const qs = new URLSearchParams(Object.fromEntries(ep.params.filter((p) => p.defaultValue !== '').map((p) => [p.name, p.defaultValue])));
-  const up = upstreamFor(route);
+  // AI routes වල පළමු provider එක ping කරනවා
+  const target = route.attempts ? route.attempts[0] : route;
+  const qs = new URLSearchParams(route.attempts
+    ? { [target.param]: ep.params[0].defaultValue }
+    : Object.fromEntries(ep.params.filter((p) => p.defaultValue !== '').map((p) => [p.name, p.defaultValue])));
+  const up = upstreamFor(target);
   qs.append(up.keyParam, up.key);
-  const url = `${up.base}/${route.path}?${qs}`;
+  const url = `${up.base}/${target.path}?${qs}`;
 
   const t0 = Date.now();
   try {
