@@ -11,6 +11,7 @@ import { recordCall } from '../../../lib/stats';
 import { getSettings } from '../../../lib/settings';
 import { logRequest } from '../../../lib/requestLog';
 import { upstreamFor } from '../../../lib/upstream';
+import { hedge, pickText, cleanText, hasSinhala } from '../../../lib/aiText';
 
 export const config = { maxDuration: 30 };
 
@@ -89,7 +90,9 @@ export default async function handler(req, res) {
   const query = new URLSearchParams(Object.entries(params).filter(([, v]) => v !== '' && v != null));
   query.sort();
   const cacheKey = `${fullPath}?${query}`;
-  const ttl = ttlFor(fullPath);
+  const ttl = route.attempts ? 0 : ttlFor(fullPath);
+  const prompt = String(params.q ?? params.prompt ?? params.text ?? params.query ?? '').trim();
+  if (route.attempts && !prompt) return res.status(400).json({ status: false, error: 'Missing prompt. Send ?q=your question' });
   const t0 = Date.now();
 
   try {
@@ -99,6 +102,19 @@ export default async function handler(req, res) {
     if (hit && Date.now() - hit.at < ttl) {
       data = hit.data;
       cacheState = 'HIT';
+    } else if (route.attempts) {
+      // AI: providers කිහිපයක් hedge කරලා, සිංහල නම් සිංහලෙන් එන පළමු හොඳ පිළිතුර ගන්නවා
+      const wantSinhala = hasSinhala(prompt);
+      const out = await hedge(route.attempts, async (a) => {
+        const up = upstreamFor(a);
+        const qs = new URLSearchParams({ [a.param]: prompt });
+        qs.append(up.keyParam, up.key);
+        const r = await upstream.get(`${up.base}/${a.path}?${qs}`);
+        const text = cleanText(pickText(r.data));
+        if (!text) throw new Error('empty');
+        return text;
+      }, 7000, (text) => !wantSinhala || hasSinhala(text));
+      data = brandResponse({ status: true, query: prompt, result: out, response: out });
     } else {
       const up = upstreamFor(route);
       const q2 = new URLSearchParams(query);
