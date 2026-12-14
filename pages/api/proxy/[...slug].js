@@ -122,15 +122,31 @@ export default async function handler(req, res) {
       }, 7000, (text) => !wantSinhala || hasSinhala(text));
       data = brandResponse({ status: true, query: prompt, result: out, response: out });
     } else {
-      const up = upstreamFor(route);
-      const q2 = new URLSearchParams(query);
-      q2.append(up.keyParam, up.key);
+      const callOne = (r, key) => {
+        const up = upstreamFor(r);
+        const q2 = new URLSearchParams(query);
+        q2.append(up.keyParam, up.key);
+        return fetchUpstream(key, `${up.base}/${r.path}?${q2}`, ttl);
+      };
+      const isBad = (d) => !d || d.status === false || d.success === false || d.result?.status === false || d.result?.ok === false;
+      let primary;
       try {
-        data = await fetchUpstream(cacheKey, `${up.base}/${route.path}?${q2}`, ttl);
+        primary = await callOne(route, cacheKey);
+        data = primary;
+        if (route.fallback && isBad(primary)) throw new Error('primary returned an error');
       } catch (err) {
-        // Upstream වැටිලා නම් පරණ (පැයක් ඇතුළත) data එකක් තියෙනවා නම් ඒක දෙනවා
-        if (hit && Date.now() - hit.at < STALE_MAX) { data = hit.data; cacheState = 'STALE'; }
-        else throw err;
+        if (route.fallback) {
+          // Backup source එකෙන් try කරනවා; ඒකත් වැටුණොත් primary එකේ පිළිතුර (තියෙනවා නම්) දෙනවා
+          try { data = await callOne(route.fallback, `${cacheKey}#fb`); cacheState = 'FALLBACK'; }
+          catch (e2) {
+            if (primary) data = primary;
+            else if (hit && Date.now() - hit.at < STALE_MAX) { data = hit.data; cacheState = 'STALE'; }
+            else throw err;
+          }
+        } else if (hit && Date.now() - hit.at < STALE_MAX) {
+          // Upstream වැටිලා නම් පරණ (පැයක් ඇතුළත) data එකක් තියෙනවා නම් ඒක දෙනවා
+          data = hit.data; cacheState = 'STALE';
+        } else throw err;
       }
     }
 
