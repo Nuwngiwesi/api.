@@ -49,6 +49,7 @@ export default function Rules() {
                 <li>Maximum API requests are limited to <b>60 requests per minute</b>.</li>
                 <li>Spamming, DDoS attacks, or automated scraping will result in immediate IP ban and account termination.</li>
                 <li>We are not responsible for any data loss or interruptions caused by third-party providers.</li>
+                <li>The <b>18+ category</b> (when available) is only for users who confirm they are 18 or older. Never share it with, or build bots that serve it to, minors or public groups where minors may be present. You are responsible for following the laws where you live.</li>
               </ul>
             </div>
 
