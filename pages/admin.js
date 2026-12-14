@@ -488,6 +488,27 @@ export default function AdminPanel() {
                       </div>
                     </div>
 
+                    <div className={`glass-panel p-5 rounded-2xl border ${settings.adultEnabled ? 'border-red-500/40' : 'border-white/5'}`}>
+                      <div className="flex items-center justify-between gap-4">
+                        <div>
+                          <div className="flex items-center gap-2 mb-1"><span className="text-lg">🔞</span><h3 className="font-bold">18+ Adult category</h3></div>
+                          <p className="text-xs text-gray-500">Off by default. When on, only logged-in users who confirm they are 18+ can see and call it. It never shows on the home page or in Shaggy AI.</p>
+                        </div>
+                        <button
+                          onClick={async () => {
+                            const on = !settings.adultEnabled;
+                            if (on && !(await confirm({ title: 'Turn on the 18+ category?', message: 'This site is used by school students. Adult content is your responsibility, and may be restricted by the laws where you operate. Only turn this on if you accept that.', confirmText: 'Turn on', danger: true }))) return;
+                            saveSettings({ adultEnabled: on }, on ? '18+ category is ON.' : '18+ category is OFF.');
+                          }}
+                          disabled={savingSettings}
+                          aria-label="Toggle 18+ category"
+                          className={`relative w-14 h-8 rounded-full shrink-0 transition-colors ${settings.adultEnabled ? 'bg-red-600' : 'bg-white/10'}`}
+                        >
+                          <span className={`absolute top-1 w-6 h-6 rounded-full bg-white transition-all ${settings.adultEnabled ? 'left-7' : 'left-1'}`} />
+                        </button>
+                      </div>
+                    </div>
+
                     <div className="glass-panel p-5 rounded-2xl border border-white/5">
                       <div className="flex items-center gap-2 mb-1"><Power size={18} className="text-red-400" /><h3 className="font-bold">Disabled endpoints</h3></div>
                       <p className="text-xs text-gray-500 mb-3">Turn endpoints on or off from the Endpoints tab.</p>
