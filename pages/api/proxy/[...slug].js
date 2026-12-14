@@ -12,6 +12,7 @@ import { getSettings } from '../../../lib/settings';
 import { logRequest } from '../../../lib/requestLog';
 import { upstreamFor } from '../../../lib/upstream';
 import { hedge, pickText, cleanText, hasSinhala } from '../../../lib/aiText';
+import { isBlockedText, filterAdultResults } from '../../../lib/adultGuard';
 
 export const config = { maxDuration: 30 };
 
@@ -80,8 +81,13 @@ export default async function handler(req, res) {
 
   if (settings.maintenance) return res.status(503).json({ status: false, error: 'API is under maintenance. Please try again soon.' });
   if (settings.disabledEndpoints?.includes(`/${fullPath}`)) return res.status(503).json({ status: false, error: 'This endpoint is temporarily disabled.' });
+  if (route.adult && !settings.adultEnabled) return res.status(403).json({ status: false, error: 'This category is currently disabled.' });
   if (!found) return res.status(401).json({ status: false, error: 'Invalid API Key' });
   if (found.banned) return res.status(403).json({ status: false, error: 'This account has been banned.' });
+  if (route.adult) {
+    if (!found.adultConfirmedAt) return res.status(403).json({ status: false, code: 'AGE_CONFIRMATION_REQUIRED', error: 'Confirm that you are 18 or older on the Docs page (18+ tab) before using this category.' });
+    if (isBlockedText(`${params.q || ''} ${params.query || ''}`)) return res.status(400).json({ status: false, error: 'This search term is not allowed.' });
+  }
   if (!rate.isAllowed) return res.status(429).json({ status: false, error: 'Rate limit exceeded. Max 60/min.' });
 
   const user = await expireCredits(db, found);
@@ -128,6 +134,7 @@ export default async function handler(req, res) {
       }
     }
 
+    if (route.adult) data = filterAdultResults(JSON.parse(JSON.stringify(data)));
     const ms = Date.now() - t0;
     res.setHeader('X-Cache', cacheState);
     res.setHeader('X-Response-Time', `${ms}ms`);
