@@ -66,6 +66,7 @@ export default async function handler(req, res) {
       apiKey,
       requestsRemaining: user.requestsRemaining,
       role: isAdmin ? 'admin' : 'user',
+      adultConfirmed: !!user.adultConfirmedAt,
       isActive,
       earn
     });
