@@ -6,7 +6,8 @@ import axios from 'axios';
 import { useAuth } from '../context/AuthContext';
 import { useToast } from '../components/Toast';
 
-import { CATEGORIES } from '../lib/endpoints';
+import useSWR from 'swr';
+import { CATEGORIES, ADULT_CATEGORY } from '../lib/endpoints';
 import dynamic from 'next/dynamic';
 import Reveal from '../components/Reveal';
 const CrystalGlobe = dynamic(() => import('../components/CrystalGlobe'), { ssr: false });
@@ -22,6 +23,34 @@ export default function Docs() {
   const [loading, setLoading] = useState(false);
   const [searchTerm, setSearchTerm] = useState('');
   const [activeCat, setActiveCat] = useState('all');
+  const [ageGate, setAgeGate] = useState(false);
+  const [ageChecked, setAgeChecked] = useState(false);
+  const [ageBusy, setAgeBusy] = useState(false);
+  // 18+ category එක admin on කරලා තියෙනවාද කියලා
+  const { data: pub } = useSWR('/api/settings', (u) => axios.get(u).then((r) => r.data), { refreshInterval: 60000 });
+  const adultOn = !!pub?.adultEnabled;
+  const adultOk = adultOn && !!user?.adultConfirmed;
+  const chipCats = adultOn ? [...CATEGORIES, ADULT_CATEGORY] : CATEGORIES;
+
+  const pickCat = (id) => {
+    if (id === 'adult' && !adultOk) {
+      if (!user) { toast.warning('Please log in first. This category is for confirmed adults only.', '18+ category'); return; }
+      setAgeGate(true);
+      return;
+    }
+    setActiveCat(id);
+  };
+
+  const confirmAge = async () => {
+    setAgeBusy(true);
+    try {
+      await axios.post('/api/auth/confirm-adult', { confirm: true });
+      await mutate();
+      setAgeGate(false); setAgeChecked(false); setActiveCat('adult');
+      toast.success('Age confirmed. Please use this category responsibly.', '18+ unlocked');
+    } catch (e) { toast.error(e.response?.data?.error || 'Could not confirm. Try again.'); }
+    setAgeBusy(false);
+  };
   // Home page එකෙන් /docs?cat=anime වගේ ආවොත් ඒ category එක open කරනවා
   useEffect(() => {
     const c = new URLSearchParams(window.location.search).get('cat');
@@ -79,7 +108,7 @@ export default function Docs() {
 
   // Search + category filter
   const term = searchTerm.trim().toLowerCase();
-  const visibleCats = CATEGORIES
+  const visibleCats = (activeCat === 'adult' && adultOk ? [ADULT_CATEGORY] : CATEGORIES)
     .filter((c) => activeCat === 'all' || c.id === activeCat)
     .map((c) => ({
       ...c,
@@ -123,8 +152,8 @@ export default function Docs() {
 
           {/* Category chips */}
           <div className="flex gap-2 overflow-x-auto pb-2 mb-8 -mx-4 px-4 custom-scrollbar">
-            {[{ id: 'all', name: 'All', emoji: '✨' }, ...CATEGORIES].map((c) => (
-              <button key={c.id} onClick={() => setActiveCat(c.id)} className={`shrink-0 px-4 py-2 rounded-xl text-sm font-bold border transition-all btn-press ${activeCat === c.id ? 'bg-red-600 border-red-500 text-white shadow-[0_0_15px_rgba(220,38,38,0.3)]' : 'bg-white/5 border-white/10 text-gray-400 hover:text-white'}`}>
+            {[{ id: 'all', name: 'All', emoji: '✨' }, ...chipCats].map((c) => (
+              <button key={c.id} onClick={() => pickCat(c.id)} className={`shrink-0 px-4 py-2 rounded-xl text-sm font-bold border transition-all btn-press ${activeCat === c.id ? 'bg-red-600 border-red-500 text-white shadow-[0_0_15px_rgba(220,38,38,0.3)]' : 'bg-white/5 border-white/10 text-gray-400 hover:text-white'}`}>
                 <span className="mr-1.5">{c.emoji}</span>{c.name}
               </button>
             ))}
@@ -256,6 +285,27 @@ export default function Docs() {
                   </div>
                 </div>
               </div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* 18+ age confirmation */}
+      {ageGate && (
+        <div className="fixed inset-0 z-[10001] bg-black/80 backdrop-blur-sm flex items-center justify-center p-4" onClick={() => setAgeGate(false)}>
+          <div onClick={(e) => e.stopPropagation()} className="w-full max-w-sm rounded-3xl border border-red-500/30 bg-[#0d0d10] p-6 shadow-[0_0_60px_rgba(220,38,38,0.2)]">
+            <div className="text-4xl mb-3">🔞</div>
+            <h3 className="text-xl font-bold text-white">Adults only</h3>
+            <p className="text-sm text-gray-400 mt-2 leading-relaxed">
+              This category contains adult content. You must be <b className="text-white">18 or older</b> to continue. Your confirmation is saved with the date to your account.
+            </p>
+            <label className="flex items-start gap-3 mt-5 text-sm text-gray-300 cursor-pointer">
+              <input type="checkbox" checked={ageChecked} onChange={(e) => setAgeChecked(e.target.checked)} className="mt-1 w-4 h-4 accent-red-600" />
+              <span>I am at least 18 years old, and viewing adult content is legal where I live.</span>
+            </label>
+            <div className="flex gap-3 mt-6">
+              <button onClick={() => { setAgeGate(false); setAgeChecked(false); }} className="flex-1 py-3 rounded-xl bg-white/5 border border-white/10 text-gray-300 font-bold text-sm btn-press">I am under 18</button>
+              <button onClick={confirmAge} disabled={!ageChecked || ageBusy} className="flex-1 py-3 rounded-xl bg-red-600 text-white font-bold text-sm btn-press disabled:opacity-40">{ageBusy ? 'Please wait…' : 'Continue'}</button>
             </div>
           </div>
         </div>
