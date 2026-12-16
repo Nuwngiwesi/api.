@@ -10,6 +10,7 @@ import AnnouncementBar from '../components/AnnouncementBar';
 // AI chat එක පස්සේ load වෙනවා - පළමු page load එක ඉක්මන් වෙන්න
 const AiAssistant = dynamic(() => import('../components/AiAssistant'), { ssr: false });
 import RouteLoader from '../components/RouteLoader';
+import SiteAds from '../components/SiteAds';
 
 export default function MyApp({ Component, pageProps }) {
   const router = useRouter();
@@ -29,19 +30,12 @@ export default function MyApp({ Component, pageProps }) {
     return () => document.removeEventListener('pointermove', move);
   }, []);
 
-  useEffect(() => {
-    const onRoute = (url) => {
-      if (window.__shaggyAds && !url.startsWith('/free')) window.location.reload();
-    };
-    router.events.on('routeChangeComplete', onRoute);
-    return () => router.events.off('routeChangeComplete', onRoute);
-  }, [router]);
-
 
   return (
     <ToastProvider>
       <SeoHead />
       <RouteLoader />
+      <SiteAds />
       <AuthProvider>
         <div key={router.pathname} className="page-enter">
           <Component {...pageProps} />
