@@ -1,5 +1,4 @@
 import { useState, useEffect, useRef } from 'react';
-import Script from 'next/script';
 import Link from 'next/link';
 import axios from 'axios';
 import { useRouter } from 'next/router';
@@ -10,10 +9,8 @@ import Navbar from '../components/Navbar';
 import { Gift, Star, ExternalLink, CheckCircle2, Lock, Clock, Loader2, Info, Hourglass, Zap, ShieldCheck } from 'lucide-react';
 
 // Smartlinks - මේ දෙකටම ගිහින් තත්පර 5ක් ඉන්න ඕන
-const SMARTLINKS = {
-  1: 'https://araplhn.org/4/5870815cdbd4b41fcf8ea6ba7f780b00',
-  2: 'https://asiafilm.org/4/eb0f208c7fc82979c96a1bab8933db84',
-};
+import { SMARTLINKS as SL } from '../lib/ads';
+const SMARTLINKS = { 1: SL[0], 2: SL[1] };
 const AD_SECONDS = 5;
 const DAILY_REWARD = 1000;
 
@@ -44,7 +41,6 @@ export default function FreeRequests() {
   }, [user, loading, router]);
 
   useEffect(() => {
-    window.__shaggyAds = true; // මේ page එකෙන් ගියාම _app.js එක reload කරනවා
     const t = setInterval(() => setNow(Date.now()), 1000);
     return () => clearInterval(t);
   }, []);
@@ -177,9 +173,6 @@ export default function FreeRequests() {
 
   return (
     <div className="min-h-screen bg-[#050505] text-white font-sans flex">
-      {/* Ads - මේ page එකේ විතරයි */}
-      <Script id="ads-popunder" src="https://abscloud.org/1/f7bcf7e29bc5be1d0b7c8ad6e458748d" strategy="afterInteractive" data-cfasync="false" />
-      <Script id="ads-socialbar" src="https://bauval.org/14/d3f00d5e141c69caedf5c8304812d5b7" strategy="afterInteractive" data-cfasync="false" />
 
       <Sidebar isOpen={isSidebarOpen} setIsOpen={setIsSidebarOpen} />
       <Navbar toggleSidebar={() => setIsSidebarOpen(true)} />
