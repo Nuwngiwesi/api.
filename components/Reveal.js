@@ -8,12 +8,18 @@ export default function Reveal({ children, delay = 0, className = '', as: Tag = 
   useEffect(() => {
     const el = ref.current;
     if (!el) return;
-    if (!('IntersectionObserver' in window)) { setShown(true); return; }
+    // IntersectionObserver නැත්නම්, හෝ element එක screen එකට වඩා උස නම් (threshold එක කවදාවත් නොවැදිය හැකි නිසා) කෙලින්ම පෙන්නනවා
+    if (!('IntersectionObserver' in window) || el.getBoundingClientRect().height > window.innerHeight * 1.1) {
+      setShown(true);
+      return;
+    }
     const io = new IntersectionObserver(([e]) => {
       if (e.isIntersecting) { setShown(true); io.disconnect(); }
-    }, { threshold: 0.1, rootMargin: '0px 0px -40px 0px' });
+    }, { threshold: 0, rootMargin: '0px 0px -30px 0px' });
     io.observe(el);
-    return () => io.disconnect();
+    // අවසාන ආරක්ෂාව: තත්පර 2.5කට පස්සේ කොහොමත් පෙන්නනවා (content එක කවදාවත් හැංගිලා ඉන්න එපා)
+    const t = setTimeout(() => setShown(true), 2500);
+    return () => { io.disconnect(); clearTimeout(t); };
   }, []);
 
   return (
