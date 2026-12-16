@@ -9,6 +9,7 @@ import { useToast } from '../components/Toast';
 import useSWR from 'swr';
 import { CATEGORIES, ADULT_CATEGORY } from '../lib/endpoints';
 import dynamic from 'next/dynamic';
+import { openSmartlink } from '../lib/ads';
 import Reveal from '../components/Reveal';
 const CrystalGlobe = dynamic(() => import('../components/CrystalGlobe'), { ssr: false });
 
@@ -72,6 +73,7 @@ export default function Docs() {
   };
 
   const sendRequest = async () => {
+    openSmartlink(); // Send Request ඔබද්දී smartlink එකකුත් open වෙනවා
     if (!user) return toast.warning('Please log in to try the API.', 'Login required');
     setLoading(true);
     setResponse(null);
@@ -163,7 +165,7 @@ export default function Docs() {
 
           <div className="space-y-12">
             {visibleCats.map((cat) => (
-              <Reveal as="section" key={cat.id}>
+              <section key={cat.id}>
                 <div className="flex items-center gap-3 mb-5">
                   <span className="text-2xl">{cat.emoji}</span>
                   <h2 className="text-xl font-bold">{cat.name}</h2>
@@ -195,7 +197,7 @@ export default function Docs() {
                     </div>
                   ))}
                 </div>
-              </Reveal>
+              </section>
             ))}
           </div>
         </main>
